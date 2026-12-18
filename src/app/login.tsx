@@ -6,12 +6,12 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from "react-native";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
@@ -21,12 +21,15 @@ export default function LoginScreen() {
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     let valid = true;
 
     setEmailError("");
     setPasswordError("");
+    setLoginError("");
 
     // EMAIL VALIDATION
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,18 +60,61 @@ export default function LoginScreen() {
       valid = false;
     }
 
-    // STOP IF VALIDATION FAILS
     if (!valid) {
       return;
     }
 
-    // DEMO LOGIN SUCCESS
-    Alert.alert("Success", "Login validation successful!", [
-      {
-        text: "Continue",
-        onPress: () => router.replace("/dashboard"),
-      },
-    ]);
+    try {
+      setLoading(true);
+
+      // GET REGISTERED USER
+      const savedUser = await AsyncStorage.getItem("YATRA_USER");
+      const savedPassword = await AsyncStorage.getItem(
+        "YATRA_DEMO_PASSWORD"
+      );
+
+      if (!savedUser || !savedPassword) {
+        setLoginError(
+          "No registered account found. Please create an account first."
+        );
+        return;
+      }
+
+      const userData = JSON.parse(savedUser);
+
+      // CHECK EMAIL
+      const registeredEmail = userData.email
+        ?.trim()
+        .toLowerCase();
+
+      const enteredEmail = email.trim().toLowerCase();
+
+      if (enteredEmail !== registeredEmail) {
+        setLoginError("Incorrect email or password.");
+        return;
+      }
+
+      // CHECK PASSWORD
+      if (password !== savedPassword) {
+        setLoginError("Incorrect email or password.");
+        return;
+      }
+
+      // SAVE USER NAME
+      await AsyncStorage.setItem(
+        "YATRA_USER_NAME",
+        userData.name || "YATRA User"
+      );
+
+      // LOGIN SUCCESS
+      router.replace("/dashboard");
+
+    } catch (error) {
+      console.log("Login error:", error);
+      setLoginError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -117,6 +163,7 @@ export default function LoginScreen() {
               onChangeText={(value) => {
                 setEmail(value);
                 setEmailError("");
+                setLoginError("");
               }}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -143,6 +190,7 @@ export default function LoginScreen() {
               onChangeText={(value) => {
                 setPassword(value);
                 setPasswordError("");
+                setLoginError("");
               }}
               secureTextEntry
               autoCapitalize="none"
@@ -154,19 +202,31 @@ export default function LoginScreen() {
               </Text>
             ) : null}
 
-            {/* PASSWORD INFORMATION */}
             <Text style={styles.passwordHint}>
               Password must contain at least 8 characters,
               including uppercase, lowercase and a number.
             </Text>
 
+            {/* LOGIN ERROR */}
+            {loginError ? (
+              <Text style={styles.errorText}>
+                {loginError}
+              </Text>
+            ) : null}
+
             {/* LOGIN BUTTON */}
             <TouchableOpacity
-              style={styles.button}
+              style={[
+                styles.button,
+                loading && styles.buttonDisabled,
+              ]}
               onPress={handleLogin}
               activeOpacity={0.8}
+              disabled={loading}
             >
-              <Text style={styles.buttonText}>Log in</Text>
+              <Text style={styles.buttonText}>
+                {loading ? "Logging in..." : "Log in"}
+              </Text>
             </TouchableOpacity>
 
             {/* REGISTER LINK */}
@@ -278,7 +338,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: "#DC2626",
     fontSize: 12,
-    marginTop: 6,
+    marginTop: 8,
   },
 
   passwordHint: {
@@ -294,6 +354,10 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: "center",
     marginTop: 30,
+  },
+
+  buttonDisabled: {
+    opacity: 0.6,
   },
 
   buttonText: {
