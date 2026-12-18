@@ -13,22 +13,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const BALANCE_KEY = "YATRA_WALLET_BALANCE";
-const TRANSACTIONS_KEY = "YATRA_WALLET_TRANSACTIONS";
-
-type Provider = "eSewa" | "Khalti";
+const TRANSACTIONS_KEY = "YATRA_TRANSACTIONS";
 
 type Transaction = {
   id: string;
   amount: number;
-  provider: Provider;
+  provider: "eSewa";
   date: string;
 };
 
 export default function WalletScreen() {
-  const [balance, setBalance] = useState(450);
+  const [balance, setBalance] = useState(0);
   const [selectedAmount, setSelectedAmount] = useState(100);
-  const [selectedProvider, setSelectedProvider] =
-    useState<Provider>("eSewa");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
@@ -46,11 +42,17 @@ export default function WalletScreen() {
       if (savedBalance !== null) {
         setBalance(Number(savedBalance));
       } else {
-        await AsyncStorage.setItem(BALANCE_KEY, "450");
+        await AsyncStorage.setItem(BALANCE_KEY, "0");
+        setBalance(0);
       }
 
       if (savedTransactions !== null) {
-        setTransactions(JSON.parse(savedTransactions));
+        const parsed = JSON.parse(savedTransactions);
+        setTransactions(
+          parsed.filter(
+            (item: Transaction) => item.provider === "eSewa"
+          )
+        );
       }
     } catch (error) {
       console.log("Wallet loading error:", error);
@@ -69,7 +71,7 @@ export default function WalletScreen() {
       const newTransaction: Transaction = {
         id: Date.now().toString(),
         amount: selectedAmount,
-        provider: selectedProvider,
+        provider: "eSewa",
         date: new Date().toLocaleString(),
       };
 
@@ -93,8 +95,7 @@ export default function WalletScreen() {
 
       Alert.alert(
         "Demo Payment Successful!",
-        `Rs. ${selectedAmount} has been added to your YATRA Wallet using ${selectedProvider}.\n\nThis is only a simulated payment.`,
-        [{ text: "OK" }]
+        `Rs. ${selectedAmount} has been added to your YATRA Wallet using eSewa.\n\nThis is only a simulated payment.`
       );
     } catch (error) {
       console.log("Payment error:", error);
@@ -106,8 +107,8 @@ export default function WalletScreen() {
 
   const handlePayment = () => {
     Alert.alert(
-      "Confirm Demo Payment",
-      `Add Rs. ${selectedAmount} using ${selectedProvider}?`,
+      "Confirm eSewa Payment",
+      `Add Rs. ${selectedAmount} using eSewa?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -182,16 +183,11 @@ export default function WalletScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Choose Payment Method</Text>
+          <Text style={styles.sectionTitle}>
+            Choose Payment Method
+          </Text>
 
-          <TouchableOpacity
-            style={[
-              styles.paymentOption,
-              selectedProvider === "eSewa" &&
-                styles.selectedPayment,
-            ]}
-            onPress={() => setSelectedProvider("eSewa")}
-          >
+          <View style={[styles.paymentOption, styles.selectedPayment]}>
             <View style={styles.providerIcon}>
               <Text style={styles.esewaText}>e</Text>
             </View>
@@ -204,37 +200,9 @@ export default function WalletScreen() {
             </View>
 
             <View style={styles.radio}>
-              {selectedProvider === "eSewa" && (
-                <View style={styles.radioSelected} />
-              )}
+              <View style={styles.radioSelected} />
             </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.paymentOption,
-              selectedProvider === "Khalti" &&
-                styles.selectedPayment,
-            ]}
-            onPress={() => setSelectedProvider("Khalti")}
-          >
-            <View style={styles.providerIcon}>
-              <Text style={styles.khaltiText}>K</Text>
-            </View>
-
-            <View style={styles.providerDetails}>
-              <Text style={styles.providerName}>Khalti</Text>
-              <Text style={styles.providerDescription}>
-                Pay using Khalti
-              </Text>
-            </View>
-
-            <View style={styles.radio}>
-              {selectedProvider === "Khalti" && (
-                <View style={styles.radioSelected} />
-              )}
-            </View>
-          </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.paymentSummary}>
@@ -253,12 +221,12 @@ export default function WalletScreen() {
           disabled={paying}
         >
           <Text style={styles.payButtonText}>
-            {paying ? "Processing..." : "Proceed to Payment"}
+            {paying ? "Processing..." : "Proceed with eSewa"}
           </Text>
         </TouchableOpacity>
 
         <Text style={styles.demoNotice}>
-          Demo mode: No real payment will be made.
+          Demo mode: No real eSewa payment will be made.
         </Text>
 
         <View style={styles.section}>
@@ -278,7 +246,7 @@ export default function WalletScreen() {
                     Wallet Top-up
                   </Text>
                   <Text style={styles.transactionDate}>
-                    {item.provider} • {item.date}
+                    eSewa • {item.date}
                   </Text>
                 </View>
 
@@ -414,11 +382,6 @@ const styles = StyleSheet.create({
   },
   esewaText: {
     color: "#39A935",
-    fontSize: 25,
-    fontWeight: "bold",
-  },
-  khaltiText: {
-    color: "#5C2D91",
     fontSize: 25,
     fontWeight: "bold",
   },
