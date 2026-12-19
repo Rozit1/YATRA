@@ -1,0 +1,134 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Passenger table
+model Passenger {
+  passengerId Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  phoneNo     String   @unique
+  createdAt   DateTime @default(now())
+
+  bookings Booking[]
+  payments Payment[]
+}
+
+// Admin table
+model Admin {
+  adminId   Int      @id @default(autoincrement())
+  adminName String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  bookings Booking[]
+}
+
+// Bus table
+model Bus {
+  busId   Int    @id @default(autoincrement())
+  busName String
+  busNo   String @unique
+
+  routeId Int?
+  route   Route? @relation(fields: [routeId], references: [routeId])
+
+  bookings Booking[]
+}
+
+// Route table
+model Route {
+  routeId     Int     @id @default(autoincrement())
+  startPoint  String
+  destination String
+  fare        Decimal @db.Decimal(10, 2)
+
+  buses      Bus[]
+  bookings   Booking[]
+  routeStops RouteStop[]
+}
+
+// Stop table
+model Stop {
+  stopId   Int    @id @default(autoincrement())
+  stopName String
+
+  routeStops RouteStop[]
+}
+
+// RouteStop relationship table
+model RouteStop {
+  routeId   Int
+  stopId    Int
+  stopOrder Int
+
+  route Route @relation(fields: [routeId], references: [routeId], onDelete: Cascade)
+  stop  Stop  @relation(fields: [stopId], references: [stopId], onDelete: Cascade)
+
+  @@id([routeId, stopId])
+  @@unique([routeId, stopOrder])
+}
+
+// Booking table
+model Booking {
+  bookingId   Int           @id @default(autoincrement())
+  bookingDate DateTime      @default(now())
+  status      BookingStatus @default(PENDING)
+
+  passengerId Int
+  routeId     Int
+  busId       Int
+  adminId     Int?
+
+  passenger Passenger @relation(fields: [passengerId], references: [passengerId])
+  route     Route     @relation(fields: [routeId], references: [routeId])
+  bus       Bus       @relation(fields: [busId], references: [busId])
+  admin     Admin?    @relation(fields: [adminId], references: [adminId])
+
+  payments Payment[]
+}
+
+// Payment table
+model Payment {
+  paymentId   Int      @id @default(autoincrement())
+  amount      Decimal  @db.Decimal(10, 2)
+  paymentDate DateTime @default(now())
+
+  method PaymentMethod
+  status PaymentStatus @default(PENDING)
+
+  transactionRef String? @unique
+
+  passengerId Int
+  bookingId   Int
+
+  passenger Passenger @relation(fields: [passengerId], references: [passengerId])
+  booking   Booking   @relation(fields: [bookingId], references: [bookingId])
+}
+
+// Booking status
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+// Payment status
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+// Payment methods
+enum PaymentMethod {
+  ESEWA
+}
