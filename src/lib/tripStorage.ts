@@ -1,5 +1,6 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { payFare } from "./storage";
 
 export type GPSPoint = {
   latitude: number;
@@ -20,10 +21,8 @@ export type Trip = {
 const ACTIVE_TRIP_KEY = "YATRA_ACTIVE_TRIP";
 const COMPLETED_TRIPS_KEY = "YATRA_COMPLETED_TRIPS";
 
-// Demo fare rate: Rs. 5 per kilometre
-export const FARE_PER_KM = 5;
+const FARE_PER_KM = 5;
 
-// Calculate distance between two GPS locations
 export function calculateDistance(
   point1: GPSPoint,
   point2: GPSPoint
@@ -33,31 +32,28 @@ export function calculateDistance(
   const lat1 = (point1.latitude * Math.PI) / 180;
   const lat2 = (point2.latitude * Math.PI) / 180;
 
-  const latDifference =
+  const differenceLat =
     ((point2.latitude - point1.latitude) * Math.PI) / 180;
 
-  const lonDifference =
+  const differenceLon =
     ((point2.longitude - point1.longitude) * Math.PI) / 180;
 
   const a =
-    Math.sin(latDifference / 2) ** 2 +
+    Math.sin(differenceLat / 2) ** 2 +
     Math.cos(lat1) *
       Math.cos(lat2) *
-      Math.sin(lonDifference / 2) ** 2;
+      Math.sin(differenceLon / 2) ** 2;
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
   return earthRadius * c;
 }
 
-// Get the currently active trip
 export async function getActiveTrip(): Promise<Trip | null> {
   const data = await AsyncStorage.getItem(ACTIVE_TRIP_KEY);
-
   return data ? JSON.parse(data) : null;
 }
 
-// Start a new trip
 export async function startTrip(
   busId: string,
   location: GPSPoint
@@ -65,7 +61,7 @@ export async function startTrip(
   const existingTrip = await getActiveTrip();
 
   if (existingTrip) {
-    throw new Error("A trip is already active.");
+    throw new Error("You already have an active trip.");
   }
 
   const trip: Trip = {
@@ -83,21 +79,20 @@ export async function startTrip(
   return trip;
 }
 
-// Add a new GPS location
 export async function addTripLocation(
   location: GPSPoint
-): Promise<Trip | null> {
+): Promise<void> {
   const trip = await getActiveTrip();
 
-  if (!trip) return null;
+  if (!trip) return;
 
   const lastPoint = trip.points[trip.points.length - 1];
 
   if (lastPoint) {
     const distance = calculateDistance(lastPoint, location);
 
-    // Ignore very small GPS movements
-    if (distance < 0.005) return trip;
+    // Ignore GPS movements smaller than 5 metres.
+    if (distance < 0.005) return;
   }
 
   trip.points.push(location);
@@ -106,63 +101,66 @@ export async function addTripLocation(
     ACTIVE_TRIP_KEY,
     JSON.stringify(trip)
   );
-
-  return trip;
 }
 
-// Finish the trip and save it in history
 export async function finishTrip(
-  location: GPSPoint
-): Promise<Trip | null> {
+  finalLocation: GPSPoint
+): Promise<Trip> {
   const trip = await getActiveTrip();
 
-  if (!trip) return null;
+  if (!trip) {
+    throw new Error("No active trip found.");
+  }
 
   const lastPoint = trip.points[trip.points.length - 1];
 
-  if (lastPoint) {
-    const finalDistance = calculateDistance(lastPoint, location);
+  const points = [...trip.points];
 
-    if (finalDistance >= 0.005) {
-      trip.points.push(location);
-    }
+  if (
+    !lastPoint ||
+    calculateDistance(lastPoint, finalLocation) >= 0.005
+  ) {
+    points.push(finalLocation);
   }
 
   let totalDistance = 0;
 
-  for (let i = 1; i < trip.points.length; i++) {
+  for (let i = 1; i < points.length; i++) {
     totalDistance += calculateDistance(
-      trip.points[i - 1],
-      trip.points[i]
+      points[i - 1],
+      points[i]
     );
   }
 
-  trip.endTime = Date.now();
-  trip.distanceKm = totalDistance;
-  trip.fare =
-    Math.round(totalDistance * FARE_PER_KM * 100) / 100;
+  const distanceKm = Number(totalDistance.toFixed(3));
+  const fare = Number((distanceKm * FARE_PER_KM).toFixed(2));
 
-  const savedData = await AsyncStorage.getItem(
-    COMPLETED_TRIPS_KEY
-  );
+  // Deduct the fare. If the wallet has insufficient balance,
+  // payFare should throw an error and the active trip stays saved.
+  await payFare(fare);
 
-  const completedTrips: Trip[] = savedData
-    ? JSON.parse(savedData)
-    : [];
+  const completedTrip: Trip = {
+    ...trip,
+    points,
+    endTime: Date.now(),
+    distanceKm,
+    fare,
+  };
 
-  completedTrips.unshift(trip);
+  const savedTrips = await getCompletedTrips();
+
+  savedTrips.unshift(completedTrip);
 
   await AsyncStorage.setItem(
     COMPLETED_TRIPS_KEY,
-    JSON.stringify(completedTrips)
+    JSON.stringify(savedTrips)
   );
 
   await AsyncStorage.removeItem(ACTIVE_TRIP_KEY);
 
-  return trip;
+  return completedTrip;
 }
 
-// Get all completed journeys
 export async function getCompletedTrips(): Promise<Trip[]> {
   const data = await AsyncStorage.getItem(COMPLETED_TRIPS_KEY);
 

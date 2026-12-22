@@ -133,10 +133,7 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#087F9E"
-      />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -278,6 +275,27 @@ export default function DashboardScreen() {
               <Text style={styles.quickText}>Explore</Text>
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* COMPLAINTS AND REVIEWS */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Help & Support</Text>
+
+          <TouchableOpacity
+            style={styles.serviceCard}
+            onPress={() => router.push("/feedback")}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.serviceIcon}>💬</Text>
+
+            <Text style={styles.serviceTitle}>
+              Complaints & Reviews
+            </Text>
+
+            <Text style={styles.serviceDescription}>
+              Share your experience or report a problem.
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* HOW YATRA WORKS */}
@@ -609,6 +627,34 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
     color: "#244256",
+  },
+
+  // COMPLAINTS AND REVIEWS CARD
+  serviceCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 13,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E3EAF0",
+  },
+
+  serviceIcon: {
+    fontSize: 27,
+    marginBottom: 9,
+  },
+
+  serviceTitle: {
+    color: "#102D4A",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+
+  serviceDescription: {
+    color: "#62778C",
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 18,
   },
 
   howCard: {

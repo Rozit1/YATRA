@@ -14,118 +14,110 @@ import { router } from "expo-router";
 
 export default function HomeScreen() {
   return (
-    <LinearGradient
-      colors={["#087789", "#075B70", "#102D4A"]}
-      locations={[0, 0.48, 1]}
+    <Pressable
       style={styles.container}
+      onPress={() => router.push("/login")}
     >
-      <StatusBar barStyle="light-content" />
+      <LinearGradient
+        colors={["#087789", "#075B70", "#102D4A"]}
+        locations={[0, 0.48, 1]}
+        style={styles.gradient}
+      >
+        <StatusBar barStyle="light-content" />
 
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.content}>
 
-          {/* YATRA LOGO SECTION */}
-          <View style={styles.logoSection}>
-            <View style={styles.busGraphic}>
-              <View style={styles.busBody}>
-                <View style={styles.busWindow}>
-                  <View style={styles.windowLine} />
+            {/* YATRA LOGO SECTION */}
+            <View style={styles.logoSection}>
+              <View style={styles.busGraphic}>
+                <View style={styles.busBody}>
+                  <View style={styles.busWindow}>
+                    <View style={styles.windowLine} />
+                  </View>
+                  <View style={styles.busFront} />
+                  <View style={styles.busWheelLeft} />
+                  <View style={styles.busWheelRight} />
                 </View>
-                <View style={styles.busFront} />
-                <View style={styles.busWheelLeft} />
-                <View style={styles.busWheelRight} />
+
+                <View style={styles.road}>
+                  <View style={styles.roadLine} />
+                </View>
+
+                <Text style={styles.pinLeft}>●</Text>
+                <Text style={styles.pinRight}>●</Text>
               </View>
 
-              <View style={styles.road}>
-                <View style={styles.roadLine} />
-              </View>
-
-              <Text style={styles.pinLeft}>●</Text>
-              <Text style={styles.pinRight}>●</Text>
+              <Text style={styles.logo}>यात्रा.</Text>
+              <Text style={styles.tagline}>
+                Ride. Scan. Pay fairly.
+              </Text>
+              <Text style={styles.subtitle}>
+                A better way around Nepal
+              </Text>
             </View>
 
-            <Text style={styles.logo}>यात्रा.</Text>
-            <Text style={styles.tagline}>Ride. Scan. Pay fairly.</Text>
-            <Text style={styles.subtitle}>
-              A better way around Nepal
-            </Text>
-          </View>
-
-          {/* THREE JOURNEY STEPS */}
-          <View style={styles.stepsSection}>
-            <View style={styles.stepContainer}>
-              <View style={styles.stepBox}>
-                <Text style={styles.qrIcon}>▦</Text>
-                <View style={styles.numberBadge}>
-                  <Text style={styles.number}>1</Text>
+            {/* THREE JOURNEY STEPS */}
+            <View style={styles.stepsSection}>
+              <View style={styles.stepContainer}>
+                <View style={styles.stepBox}>
+                  <Text style={styles.qrIcon}>▦</Text>
+                  <View style={styles.numberBadge}>
+                    <Text style={styles.number}>1</Text>
+                  </View>
                 </View>
+                <Text style={styles.stepText}>Scan to board</Text>
               </View>
-              <Text style={styles.stepText}>Scan to board</Text>
+
+              <View style={styles.connector} />
+
+              <View style={styles.stepContainer}>
+                <View style={styles.stepBox}>
+                  <Text style={styles.busIcon}>▣</Text>
+                  <View style={styles.numberBadge}>
+                    <Text style={styles.number}>2</Text>
+                  </View>
+                </View>
+                <Text style={styles.stepText}>Ride</Text>
+              </View>
+
+              <View style={styles.connector} />
+
+              <View style={styles.stepContainer}>
+                <View style={styles.stepBox}>
+                  <Text style={styles.qrIcon}>▦</Text>
+                  <View style={styles.numberBadge}>
+                    <Text style={styles.number}>3</Text>
+                  </View>
+                </View>
+                <Text style={styles.stepText}>Scan to exit</Text>
+                
+              </View>
             </View>
 
-            <View style={styles.connector} />
-
-            <View style={styles.stepContainer}>
-              <View style={styles.stepBox}>
-                <Text style={styles.busIcon}>▣</Text>
-                <View style={styles.numberBadge}>
-                  <Text style={styles.number}>2</Text>
-                </View>
-              </View>
-              <Text style={styles.stepText}>Ride</Text>
+            {/* FARE DESCRIPTION */}
+            <View style={styles.descriptionSection}>
+              <Text style={styles.description}>
+                Pay only for the distance
+              </Text>
+              <Text style={styles.description}>
+                you travelled.
+              </Text>
             </View>
 
-            <View style={styles.connector} />
-
-            <View style={styles.stepContainer}>
-              <View style={styles.stepBox}>
-                <Text style={styles.qrIcon}>▦</Text>
-                <View style={styles.numberBadge}>
-                  <Text style={styles.number}>3</Text>
-                </View>
-              </View>
-              <Text style={styles.stepText}>Scan to exit</Text>
-            </View>
           </View>
-
-          {/* FARE DESCRIPTION */}
-          <View style={styles.descriptionSection}>
-            <Text style={styles.description}>
-              Pay only for the distance
-            </Text>
-            <Text style={styles.description}>
-              you travelled.
-            </Text>
-          </View>
-
-          {/* ONBOARDING INDICATORS */}
-          <View style={styles.dotsSection}>
-            <View style={styles.activeDot} />
-            <View style={styles.dot} />
-            <View style={styles.dot} />
-          </View>
-
-          {/* GET STARTED BUTTON */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-            ]}
-            onPress={() => router.push("/login")}
-          >
-            <Text style={styles.buttonText}>
-              Get started
-            </Text>
-          </Pressable>
-
-        </View>
-      </SafeAreaView>
-    </LinearGradient>
+        </SafeAreaView>
+      </LinearGradient>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+
+  gradient: {
     flex: 1,
   },
 
@@ -339,45 +331,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 23,
     textAlign: "center",
-  },
-
-  dotsSection: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 7,
-  },
-
-  activeDot: {
-    width: 14,
-    height: 5,
-    borderRadius: 5,
-    backgroundColor: "#F6A515",
-  },
-
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 5,
-    backgroundColor: "#718F9B",
-  },
-
-  button: {
-    width: "100%",
-    height: 53,
-    backgroundColor: "#F6A515",
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  buttonPressed: {
-    opacity: 0.8,
-  },
-
-  buttonText: {
-    color: "#102D4A",
-    fontSize: 15,
-    fontWeight: "bold",
   },
 });
