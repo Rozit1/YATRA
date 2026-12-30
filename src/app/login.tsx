@@ -16,45 +16,40 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
 export default function LoginScreen() {
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
 
-  const [phoneError, setPhoneError] = useState("");
-  const [emailError, setEmailError] = useState("");
+  const [identifierError, setIdentifierError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    setPhoneError("");
-    setEmailError("");
+    setIdentifierError("");
     setPasswordError("");
     setLoginError("");
 
-    const enteredPhone = phone.trim();
-    const enteredEmail = email.trim().toLowerCase();
+    const enteredIdentifier = identifier.trim();
+    const normalizedIdentifier = enteredIdentifier.toLowerCase();
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phonePattern = /^[0-9]{10}$/;
 
     let valid = true;
 
-    // At least one field is required
-    if (!enteredPhone && !enteredEmail) {
-      setPhoneError("Enter your phone number or email address.");
+    // Phone number or email validation
+    if (!enteredIdentifier) {
+      setIdentifierError(
+        "Phone number or email address is required."
+      );
       valid = false;
-    }
-
-    // Validate phone if entered
-    if (enteredPhone && !phonePattern.test(enteredPhone)) {
-      setPhoneError("Enter a valid 10-digit phone number.");
-      valid = false;
-    }
-
-    // Validate email if entered
-    if (enteredEmail && !emailPattern.test(enteredEmail)) {
-      setEmailError("Enter a valid email address.");
+    } else if (
+      !phonePattern.test(enteredIdentifier) &&
+      !emailPattern.test(enteredIdentifier)
+    ) {
+      setIdentifierError(
+        "Enter a valid 10-digit phone number or email address."
+      );
       valid = false;
     }
 
@@ -63,7 +58,9 @@ export default function LoginScreen() {
       setPasswordError("Password is required.");
       valid = false;
     } else if (password.length < 8) {
-      setPasswordError("Password must be at least 8 characters.");
+      setPasswordError(
+        "Password must be at least 8 characters."
+      );
       valid = false;
     } else if (
       !/[A-Z]/.test(password) ||
@@ -95,22 +92,22 @@ export default function LoginScreen() {
         return;
       }
 
-      // Convert saved user data into an object
+      // Read registered account
       const userData = JSON.parse(savedUser);
 
       const registeredPhone = userData.phone?.trim();
       const registeredEmail = userData.email?.trim().toLowerCase();
 
-      // Check entered phone and email
-      const phoneMatches =
-        !enteredPhone || enteredPhone === registeredPhone;
+      // Check whether the input is a phone number or email
+      const isPhone = phonePattern.test(enteredIdentifier);
 
-      const emailMatches =
-        !enteredEmail || enteredEmail === registeredEmail;
+      const isCorrectIdentifier = isPhone
+        ? enteredIdentifier === registeredPhone
+        : normalizedIdentifier === registeredEmail;
 
-      if (!phoneMatches || !emailMatches) {
+      if (!isCorrectIdentifier) {
         setLoginError(
-          "Phone number or email address does not match your registered account."
+          "Phone number or email does not match your registered account."
         );
         return;
       }
@@ -175,74 +172,35 @@ export default function LoginScreen() {
               Log in to continue your journey.
             </Text>
 
-            {/* PHONE NUMBER */}
+            {/* PHONE NUMBER OR EMAIL */}
             <Text style={styles.label}>
-              Phone Number
+              Phone Number or Email
             </Text>
 
             <TextInput
               style={[
                 styles.input,
-                phoneError ? styles.inputError : null,
+                identifierError ? styles.inputError : null,
               ]}
-              placeholder="Enter your 10-digit phone number"
+              placeholder="Email or mobile number"
               placeholderTextColor="#8996A3"
-              value={phone}
+              value={identifier}
               onChangeText={(value) => {
-                setPhone(value);
-                setPhoneError("");
+                setIdentifier(value);
+                setIdentifierError("");
                 setLoginError("");
               }}
-              keyboardType="phone-pad"
-              maxLength={10}
-            />
-
-            {phoneError ? (
-              <Text style={styles.errorText}>
-                {phoneError}
-              </Text>
-            ) : null}
-
-            {/* OR DIVIDER */}
-            <View style={styles.orContainer}>
-              <View style={styles.orLine} />
-              <Text style={styles.orText}>OR</Text>
-              <View style={styles.orLine} />
-            </View>
-
-            {/* EMAIL ADDRESS */}
-            <Text style={styles.label}>
-              Email Address
-            </Text>
-
-            <TextInput
-              style={[
-                styles.input,
-                emailError ? styles.inputError : null,
-              ]}
-              placeholder="Enter your email address"
-              placeholderTextColor="#8996A3"
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                setEmailError("");
-                setLoginError("");
-              }}
-              keyboardType="email-address"
+              keyboardType="default"
               autoCapitalize="none"
               autoCorrect={false}
+              maxLength={254}
             />
 
-            {emailError ? (
+            {identifierError ? (
               <Text style={styles.errorText}>
-                {emailError}
+                {identifierError}
               </Text>
             ) : null}
-
-            <Text style={styles.helperText}>
-              You can use either your phone number or email address.
-              Both are not required.
-            </Text>
 
             {/* PASSWORD */}
             <Text style={styles.label}>
@@ -254,7 +212,7 @@ export default function LoginScreen() {
                 styles.input,
                 passwordError ? styles.inputError : null,
               ]}
-              placeholder="Enter your password"
+              placeholder="Password"
               placeholderTextColor="#8996A3"
               value={password}
               onChangeText={(value) => {
@@ -412,33 +370,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 8,
     lineHeight: 18,
-  },
-
-  helperText: {
-    color: "#8996A3",
-    fontSize: 11,
-    marginTop: 9,
-    lineHeight: 17,
-  },
-
-  orContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 20,
-    marginBottom: 5,
-  },
-
-  orLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#DCE4EA",
-  },
-
-  orText: {
-    color: "#8996A3",
-    fontSize: 12,
-    fontWeight: "600",
-    marginHorizontal: 12,
   },
 
   passwordHint: {
