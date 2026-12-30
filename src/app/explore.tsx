@@ -10,7 +10,7 @@ import {
 } from "react-native";
 
 import * as Location from "expo-location";
-import ExploreMap from "../components/ExploreMap";
+import ExploreMap from "../components/ExploreMap.web";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -132,6 +132,7 @@ export default function ExploreScreen() {
             <Text style={styles.coordinateLabel}>
               Latitude
             </Text>
+
             <Text style={styles.coordinateValue}>
               {latitude.toFixed(6)}
             </Text>
@@ -141,6 +142,7 @@ export default function ExploreScreen() {
             <Text style={styles.coordinateLabel}>
               Longitude
             </Text>
+
             <Text style={styles.coordinateValue}>
               {longitude.toFixed(6)}
             </Text>
@@ -179,10 +181,12 @@ export default function ExploreScreen() {
 
         <View style={styles.featureCard}>
           <Text style={styles.featureIcon}>📍</Text>
+
           <View style={styles.featureContent}>
             <Text style={styles.featureTitle}>
               GPS Location
             </Text>
+
             <Text style={styles.featureDescription}>
               Find your current location using GPS.
             </Text>
@@ -191,10 +195,12 @@ export default function ExploreScreen() {
 
         <View style={styles.featureCard}>
           <Text style={styles.featureIcon}>🚌</Text>
+
           <View style={styles.featureContent}>
             <Text style={styles.featureTitle}>
               Journey Tracking
             </Text>
+
             <Text style={styles.featureDescription}>
               Record your actual bus journey distance.
             </Text>
@@ -203,10 +209,12 @@ export default function ExploreScreen() {
 
         <View style={styles.featureCard}>
           <Text style={styles.featureIcon}>💰</Text>
+
           <View style={styles.featureContent}>
             <Text style={styles.featureTitle}>
               Fair Bus Fare
             </Text>
+
             <Text style={styles.featureDescription}>
               Pay according to the distance you travel.
             </Text>
