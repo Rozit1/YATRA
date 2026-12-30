@@ -1,5 +1,11 @@
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   View,
   Text,
@@ -7,16 +13,12 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Platform,
   Alert,
 } from "react-native";
 
 import * as Location from "expo-location";
-import MapView, {
-  Marker,
-  Polyline,
-  UrlTile,
-} from "react-native-maps";
+
+import TrackingMap from "../components/TrackingMap";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -41,28 +43,30 @@ export default function TrackingScreen() {
   const [distanceKm, setDistanceKm] = useState(0);
   const [error, setError] = useState("");
 
-  const subscription = useRef<Location.LocationSubscription | null>(
-    null
-  );
-
-  const mapRef = useRef<MapView | null>(null);
+  const subscription =
+    useRef<Location.LocationSubscription | null>(null);
 
   const updateDistance = (points: GPSPoint[]) => {
     let total = 0;
 
     for (let i = 1; i < points.length; i++) {
-      total += calculateDistance(points[i - 1], points[i]);
+      total += calculateDistance(
+        points[i - 1],
+        points[i]
+      );
     }
 
     setDistanceKm(Number(total.toFixed(3)));
   };
 
+  // Stop GPS tracking
   const stopGPS = () => {
     subscription.current?.remove();
     subscription.current = null;
     setTracking(false);
   };
 
+  // Start live GPS tracking
   const startGPS = async () => {
     if (subscription.current) return;
 
@@ -71,39 +75,42 @@ export default function TrackingScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== "granted") {
-        setError("Location permission is required for GPS tracking.");
+        setError(
+          "Location permission is required for GPS tracking."
+        );
         return;
       }
 
-      const gpsSubscription = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.High,
-          timeInterval: 5000,
-          distanceInterval: 5,
-        },
-        async (position) => {
-          const point: GPSPoint = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            timestamp: position.timestamp,
-          };
+      const gpsSubscription =
+        await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.High,
+            timeInterval: 5000,
+            distanceInterval: 5,
+          },
+          async (position) => {
+            const point: GPSPoint = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              timestamp: position.timestamp,
+            };
 
-          setLocation(point);
+            setLocation(point);
 
-          try {
-            await addTripLocation(point);
+            try {
+              await addTripLocation(point);
 
-            const updatedTrip = await getActiveTrip();
+              const updatedTrip = await getActiveTrip();
 
-            if (updatedTrip) {
-              setTrip(updatedTrip);
-              updateDistance(updatedTrip.points);
+              if (updatedTrip) {
+                setTrip(updatedTrip);
+                updateDistance(updatedTrip.points);
+              }
+            } catch (err) {
+              console.log("GPS save error:", err);
             }
-          } catch (err) {
-            console.log("GPS save error:", err);
           }
-        }
-      );
+        );
 
       subscription.current = gpsSubscription;
       setTracking(true);
@@ -114,6 +121,7 @@ export default function TrackingScreen() {
     }
   };
 
+  // Load an existing active trip
   const loadTrip = useCallback(async () => {
     try {
       setLoading(true);
@@ -130,9 +138,10 @@ export default function TrackingScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status === "granted") {
-        const current = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.High,
-        });
+        const current =
+          await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          });
 
         setLocation({
           latitude: current.coords.latitude,
@@ -157,9 +166,11 @@ export default function TrackingScreen() {
 
     return () => {
       subscription.current?.remove();
+      subscription.current = null;
     };
   }, [loadTrip]);
 
+  // Start a new journey
   const handleStartTrip = async () => {
     try {
       setError("");
@@ -168,13 +179,16 @@ export default function TrackingScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== "granted") {
-        setError("Please allow location access to start your journey.");
+        setError(
+          "Please allow location access to start your journey."
+        );
         return;
       }
 
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-      });
+      const current =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.High,
+        });
 
       const firstPoint: GPSPoint = {
         latitude: current.coords.latitude,
@@ -182,7 +196,10 @@ export default function TrackingScreen() {
         timestamp: current.timestamp,
       };
 
-      const newTrip = await startTrip("YATRA-BUS-01", firstPoint);
+      const newTrip = await startTrip(
+        "YATRA-BUS-01",
+        firstPoint
+      );
 
       setTrip(newTrip);
       setLocation(firstPoint);
@@ -190,10 +207,13 @@ export default function TrackingScreen() {
 
       await startGPS();
     } catch (err: any) {
-      setError(err?.message || "Could not start the journey.");
+      setError(
+        err?.message || "Could not start the journey."
+      );
     }
   };
 
+  // Finish journey and pay fare
   const handleFinishTrip = async () => {
     try {
       setError("");
@@ -202,13 +222,16 @@ export default function TrackingScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== "granted") {
-        setError("Location permission is required to finish the trip.");
+        setError(
+          "Location permission is required to finish the trip."
+        );
         return;
       }
 
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-      });
+      const current =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.High,
+        });
 
       const finalPoint: GPSPoint = {
         latitude: current.coords.latitude,
@@ -238,7 +261,9 @@ export default function TrackingScreen() {
         ]
       );
     } catch (err: any) {
-      setError(err?.message || "Could not finish your journey.");
+      setError(
+        err?.message || "Could not finish your journey."
+      );
 
       // Keep the active trip so the user can retry.
       await startGPS();
@@ -252,28 +277,33 @@ export default function TrackingScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#087789" />
-        <Text style={styles.loadingText}>Loading your journey...</Text>
+        <ActivityIndicator
+          size="large"
+          color="#087789"
+        />
+        <Text style={styles.loadingText}>
+          Loading your journey...
+        </Text>
       </SafeAreaView>
     );
   }
 
-  const mapRegion = {
-    latitude: location?.latitude ?? 27.7172,
-    longitude: location?.longitude ?? 85.324,
-    latitudeDelta: 0.025,
-    longitudeDelta: 0.025,
-  };
+  const latitude = location?.latitude ?? 27.7172;
+  const longitude = location?.longitude ?? 85.324;
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
+
+        {/* HEADER */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
             <Text style={styles.backText}>‹ Back</Text>
           </TouchableOpacity>
 
-          <Text style={styles.headerTitle}>Journey Tracking</Text>
+          <Text style={styles.headerTitle}>
+            Journey Tracking
+          </Text>
 
           <Text style={styles.headerSubtitle}>
             Track your journey and calculate your fare.
@@ -282,86 +312,28 @@ export default function TrackingScreen() {
 
         {/* MAP */}
         <View style={styles.mapContainer}>
-          {Platform.OS !== "web" ? (
-            <MapView
-              ref={mapRef}
-              style={styles.map}
-              initialRegion={mapRegion}
-              region={location ? mapRegion : undefined}
-              showsUserLocation
-              showsMyLocationButton
-            >
-              <UrlTile
-                urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                maximumZ={19}
-                flipY={false}
-              />
-
-              {trip && trip.points.length > 0 && (
-                <>
-                  <Polyline
-                    coordinates={trip.points.map((point) => ({
-                      latitude: point.latitude,
-                      longitude: point.longitude,
-                    }))}
-                    strokeColor="#087789"
-                    strokeWidth={5}
-                  />
-
-                  <Marker
-                    coordinate={{
-                      latitude: trip.points[0].latitude,
-                      longitude: trip.points[0].longitude,
-                    }}
-                    title="Boarding location"
-                    pinColor="green"
-                  />
-                </>
-              )}
-            </MapView>
-          ) : (
-            <View style={styles.webMap}>
-              <Text style={styles.webMapTitle}>YATRA GPS Map</Text>
-              <Text style={styles.webMapText}>
-                OpenStreetMap location preview
-              </Text>
-
-              {location ? (
-                <Text style={styles.coordinateText}>
-                  Latitude: {location.latitude.toFixed(5)}
-                  {"\n"}
-                  Longitude: {location.longitude.toFixed(5)}
-                </Text>
-              ) : (
-                <Text style={styles.webMapText}>
-                  Waiting for location permission...
-                </Text>
-              )}
-
-              <TouchableOpacity
-                style={styles.openMapButton}
-                onPress={() =>
-                  router.push("/explore")
-                }
-              >
-                <Text style={styles.openMapText}>
-                  Open Explore Map
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          <TrackingMap
+            latitude={latitude}
+            longitude={longitude}
+            points={trip?.points ?? []}
+          />
         </View>
 
         {/* TRIP STATUS */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Journey Status</Text>
+          <Text style={styles.cardTitle}>
+            Journey Status
+          </Text>
 
           <View style={styles.statusRow}>
             <Text style={styles.statusLabel}>Status</Text>
+
             <Text
               style={[
                 styles.statusValue,
-                { color: trip ? "#16A34A" : "#8996A3" },
+                {
+                  color: trip ? "#16A34A" : "#8996A3",
+                },
               ]}
             >
               {trip ? "Journey Active" : "Not Started"}
@@ -370,13 +342,17 @@ export default function TrackingScreen() {
 
           <View style={styles.statusRow}>
             <Text style={styles.statusLabel}>Bus ID</Text>
+
             <Text style={styles.statusValue}>
               {trip?.busId || "Not selected"}
             </Text>
           </View>
 
           <View style={styles.statusRow}>
-            <Text style={styles.statusLabel}>GPS Tracking</Text>
+            <Text style={styles.statusLabel}>
+              GPS Tracking
+            </Text>
+
             <Text style={styles.statusValue}>
               {tracking ? "Active" : "Inactive"}
             </Text>
@@ -385,24 +361,37 @@ export default function TrackingScreen() {
 
         {/* FARE CALCULATION */}
         <View style={styles.fareCard}>
-          <Text style={styles.fareTitle}>Fare Calculation</Text>
+          <Text style={styles.fareTitle}>
+            Fare Calculation
+          </Text>
 
           <View style={styles.fareRow}>
-            <Text style={styles.fareLabel}>Travelled Distance</Text>
+            <Text style={styles.fareLabel}>
+              Travelled Distance
+            </Text>
+
             <Text style={styles.fareValue}>
               {distanceKm.toFixed(3)} km
             </Text>
           </View>
 
           <View style={styles.fareRow}>
-            <Text style={styles.fareLabel}>Fare per kilometre</Text>
-            <Text style={styles.fareValue}>Rs. 5</Text>
+            <Text style={styles.fareLabel}>
+              Fare per kilometre
+            </Text>
+
+            <Text style={styles.fareValue}>
+              Rs. 5
+            </Text>
           </View>
 
           <View style={styles.fareDivider} />
 
           <View style={styles.fareRow}>
-            <Text style={styles.totalLabel}>Estimated Fare</Text>
+            <Text style={styles.totalLabel}>
+              Estimated Fare
+            </Text>
+
             <Text style={styles.totalValue}>
               Rs. {estimatedFare.toFixed(2)}
             </Text>
@@ -412,7 +401,9 @@ export default function TrackingScreen() {
         {/* ERROR */}
         {error ? (
           <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={styles.errorText}>
+              {error}
+            </Text>
           </View>
         ) : null}
 
@@ -422,14 +413,18 @@ export default function TrackingScreen() {
             style={styles.startButton}
             onPress={handleStartTrip}
           >
-            <Text style={styles.buttonText}>Start Journey</Text>
+            <Text style={styles.buttonText}>
+              Start Journey
+            </Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
             style={styles.finishButton}
             onPress={handleFinishTrip}
           >
-            <Text style={styles.buttonText}>Finish Journey & Pay Fare</Text>
+            <Text style={styles.buttonText}>
+              Finish Journey & Pay Fare
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -437,14 +432,18 @@ export default function TrackingScreen() {
           style={styles.dashboardButton}
           onPress={() => router.replace("/dashboard")}
         >
-          <Text style={styles.dashboardText}>Back to Dashboard</Text>
+          <Text style={styles.dashboardText}>
+            Back to Dashboard
+          </Text>
         </TouchableOpacity>
 
         <Text style={styles.note}>
-          GPS tracking requires location permission. Keep the app open
-          during your journey. Fare is calculated using recorded GPS
-          points at Rs. 5 per kilometre.
+          GPS tracking requires location permission.
+          Keep the app open during your journey.
+          Fare is calculated using recorded GPS points
+          at Rs. 5 per kilometre.
         </Text>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -496,50 +495,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: "#DCE8E9",
-  },
-
-  map: {
-    width: "100%",
-    height: "100%",
-  },
-
-  webMap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-    backgroundColor: "#E4EFF0",
-  },
-
-  webMapTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#102D4A",
-  },
-
-  webMapText: {
-    color: "#62778C",
-    textAlign: "center",
-    marginTop: 10,
-  },
-
-  coordinateText: {
-    color: "#102D4A",
-    marginTop: 15,
-    lineHeight: 24,
-    textAlign: "center",
-  },
-
-  openMapButton: {
-    backgroundColor: "#087789",
-    padding: 12,
-    borderRadius: 9,
-    marginTop: 20,
-  },
-
-  openMapText: {
-    color: "#FFFFFF",
-    fontWeight: "bold",
   },
 
   card: {

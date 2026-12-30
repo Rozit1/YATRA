@@ -7,15 +7,10 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Platform,
-  Linking,
 } from "react-native";
 
 import * as Location from "expo-location";
-import MapView, {
-  Marker,
-  UrlTile,
-} from "react-native-maps";
+import ExploreMap from "../components/ExploreMap";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -36,7 +31,9 @@ export default function ExploreScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== "granted") {
-        setError("Please allow location access to show your location.");
+        setError(
+          "Please allow location access to show your location."
+        );
         return;
       }
 
@@ -61,13 +58,6 @@ export default function ExploreScreen() {
   const latitude = location?.coords.latitude ?? 27.7172;
   const longitude = location?.coords.longitude ?? 85.324;
 
-  const openOpenStreetMap = () => {
-    const url =
-      `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
-
-    Linking.openURL(url);
-  };
-
   const openTracking = () => {
     router.push("/tracking");
   };
@@ -75,6 +65,7 @@ export default function ExploreScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
+
         {/* HEADER */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
@@ -106,66 +97,20 @@ export default function ExploreScreen() {
 
           {loading ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color="#087789" />
+              <ActivityIndicator
+                size="large"
+                color="#087789"
+              />
               <Text style={styles.loadingText}>
                 Finding your location...
               </Text>
             </View>
-          ) : Platform.OS !== "web" ? (
-            <View style={styles.mapContainer}>
-              <MapView
-                style={styles.map}
-                initialRegion={{
-                  latitude,
-                  longitude,
-                  latitudeDelta: 0.025,
-                  longitudeDelta: 0.025,
-                }}
-                showsUserLocation
-                showsMyLocationButton
-              >
-                <UrlTile
-                  urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  maximumZ={19}
-                  flipY={false}
-                />
-
-                {location && (
-                  <Marker
-                    coordinate={{ latitude, longitude }}
-                    title="Your current location"
-                    description="Your YATRA starting location"
-                  />
-                )}
-              </MapView>
-            </View>
           ) : (
-            <View style={styles.webMap}>
-              <Text style={styles.webMapTitle}>
-                OpenStreetMap
-              </Text>
-
-              <Text style={styles.webMapDescription}>
-                {location
-                  ? "Your current GPS location is available."
-                  : "Kathmandu map preview"}
-              </Text>
-
-              <Text style={styles.coordinates}>
-                Latitude: {latitude.toFixed(5)}
-                {"\n"}
-                Longitude: {longitude.toFixed(5)}
-              </Text>
-
-              <TouchableOpacity
-                style={styles.mapButton}
-                onPress={openOpenStreetMap}
-              >
-                <Text style={styles.mapButtonText}>
-                  View Location on Map
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <ExploreMap
+              latitude={latitude}
+              longitude={longitude}
+              hasLocation={location !== null}
+            />
           )}
 
           {error ? (
@@ -184,14 +129,18 @@ export default function ExploreScreen() {
           </Text>
 
           <View style={styles.coordinateRow}>
-            <Text style={styles.coordinateLabel}>Latitude</Text>
+            <Text style={styles.coordinateLabel}>
+              Latitude
+            </Text>
             <Text style={styles.coordinateValue}>
               {latitude.toFixed(6)}
             </Text>
           </View>
 
           <View style={styles.coordinateRow}>
-            <Text style={styles.coordinateLabel}>Longitude</Text>
+            <Text style={styles.coordinateLabel}>
+              Longitude
+            </Text>
             <Text style={styles.coordinateValue}>
               {longitude.toFixed(6)}
             </Text>
@@ -273,6 +222,7 @@ export default function ExploreScreen() {
             Back to Dashboard
           </Text>
         </TouchableOpacity>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -350,57 +300,6 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     color: "#62778C",
-  },
-
-  mapContainer: {
-    height: 280,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-
-  map: {
-    width: "100%",
-    height: "100%",
-  },
-
-  webMap: {
-    height: 250,
-    backgroundColor: "#E4EFF0",
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-
-  webMapTitle: {
-    color: "#102D4A",
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-
-  webMapDescription: {
-    color: "#62778C",
-    marginTop: 10,
-    textAlign: "center",
-  },
-
-  coordinates: {
-    color: "#102D4A",
-    marginTop: 15,
-    lineHeight: 23,
-    textAlign: "center",
-  },
-
-  mapButton: {
-    backgroundColor: "#087789",
-    padding: 12,
-    borderRadius: 9,
-    marginTop: 15,
-  },
-
-  mapButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "bold",
   },
 
   attribution: {
