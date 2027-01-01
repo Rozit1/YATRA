@@ -31,3 +31,28 @@ export const getPassengerById = async (passengerId) => {
 
   return passenger;
 };
+
+export const updatePassenger = async (passengerId, passengerData) => {
+  const passenger = await prisma.passenger.update({
+    where: {
+      passengerId: passengerId,
+    },
+    data: {
+      name: passengerData.name,
+      email: passengerData.email,
+      phoneNo: passengerData.phoneNo,
+    },
+  });
+
+  return passenger;
+};
+
+export const deletePassenger = async (passengerId) => {
+  const passenger = await prisma.passenger.delete({
+    where: {
+      passengerId: passengerId,
+    },
+  });
+
+  return passenger;
+};
